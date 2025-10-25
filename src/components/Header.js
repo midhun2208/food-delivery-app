@@ -15,11 +15,18 @@ import {
   MenuItem,
   Box,
   TextField,
-  Autocomplete,
   Paper,
-  Typography,
+  List,
+  ListItem,
+  ListItemText,
 } from "@mui/material";
-import { ShoppingCart, Person, Restaurant, Logout, Search } from "@mui/icons-material";
+import {
+  ShoppingCart,
+  Person,
+  Restaurant,
+  Logout,
+  Search,
+} from "@mui/icons-material";
 import { restaurantData } from "@/data/dummyData";
 
 const Header = () => {
@@ -32,6 +39,7 @@ const Header = () => {
   const [mounted, setMounted] = useState(false);
   const [searchValue, setSearchValue] = useState("");
   const [searchResults, setSearchResults] = useState([]);
+  const [showSearchResults, setShowSearchResults] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -43,31 +51,39 @@ const Header = () => {
     }
   }, [mounted, getTotalItems]);
 
-  // Search functionality
   useEffect(() => {
     if (searchValue.trim() === "") {
       setSearchResults([]);
+      setShowSearchResults(false);
       return;
     }
 
-    const filtered = restaurantData.filter((restaurant) =>
-      restaurant.name.toLowerCase().includes(searchValue.toLowerCase()) ||
-      restaurant.cuisine.toLowerCase().includes(searchValue.toLowerCase())
+    const filtered = restaurantData.filter(
+      (restaurant) =>
+        restaurant.name.toLowerCase().includes(searchValue.toLowerCase())
     );
     setSearchResults(filtered);
+    setShowSearchResults(true);
   }, [searchValue]);
 
-  const handleSearchChange = (event, newValue) => {
-    setSearchValue(newValue || "");
+  const handleSearchChange = (event) => {
+    setSearchValue(event.target.value);
   };
 
   const handleRestaurantSelect = (restaurant) => {
-    if (restaurant) {
-      setSearchValue(restaurant.name);
-      setSearchResults([]);
-      // Navigate to menu page with restaurant filter (you can implement this later)
-      router.push("/menu");
+    setSearchValue("");
+    setShowSearchResults(false);
+    router.push("/menu");
+  };
+
+  const handleSearchFocus = () => {
+    if (searchResults.length > 0) {
+      setShowSearchResults(true);
     }
+  };
+
+  const handleSearchBlur = () => {
+    setTimeout(() => setShowSearchResults(false), 200);
   };
 
   const handleMenuOpen = (event) => {
@@ -102,7 +118,90 @@ const Header = () => {
           <div className="text-lg font-bold ">FoodHub</div>
         </Link>
 
-        <Box sx={{ flexGrow: 1, mx: 4 }} />
+        <Box sx={{ ml: 4, maxWidth: 300, minWidth: 250, position: "relative" }}>
+          <TextField
+            placeholder="Search restaurants..."
+            variant="outlined"
+            size="small"
+            value={searchValue}
+            onChange={handleSearchChange}
+            onFocus={handleSearchFocus}
+            onBlur={handleSearchBlur}
+            sx={{
+              "& .MuiOutlinedInput-root": {
+                backgroundColor: "white",
+                borderRadius: "25px",
+                "& fieldset": {
+                  border: "none",
+                },
+                "&:hover fieldset": {
+                  border: "none",
+                },
+                "&.Mui-focused fieldset": {
+                  border: "2px solid #ff6b35",
+                },
+              },
+              "& .MuiInputBase-input": {
+                padding: "8px 12px",
+                fontSize: "14px",
+              },
+            }}
+            InputProps={{
+              startAdornment: <Search sx={{ color: "#666", mr: 1 }} />,
+            }}
+          />
+
+          {showSearchResults && searchResults.length > 0 && (
+            <Paper
+              sx={{
+                position: "absolute",
+                top: "100%",
+                left: 0,
+                right: 0,
+                mt: 1,
+                boxShadow: 3,
+                zIndex: 1000,
+                maxHeight: 300,
+                overflow: "auto",
+              }}
+            >
+              <List>
+                {searchResults.map((restaurant) => (
+                  <ListItem
+                    key={restaurant.id}
+                    component="div"
+                    onClick={() => handleRestaurantSelect(restaurant)}
+                    sx={{
+                      cursor: "pointer",
+                      "&:hover": {
+                        backgroundColor: "rgba(255, 107, 53, 0.1)",
+                      },
+                    }}
+                  >
+                    <ListItemText
+                      primary={
+                        <div className="grid grid-cols-3 items-center">
+                          <span className="font-medium">{restaurant.name}</span>
+                          <span className="text-gray-500 ml-1">
+                            {restaurant.cuisine}
+                          </span>
+
+                          <div className="ml-auto flex items-center">
+                            <span className="text-gray-500 mr-1">
+                              ⭐ {restaurant.rating}
+                            </span>
+                          </div>
+                        </div>
+                      }
+                    />
+                  </ListItem>
+                ))}
+              </List>
+            </Paper>
+          )}
+        </Box>
+
+        <Box sx={{ flexGrow: 1 }} />
 
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
           <Link href="/menu">
@@ -164,4 +263,3 @@ const Header = () => {
 };
 
 export default Header;
-
